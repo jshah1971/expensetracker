@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Expense — Spendly{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-container">
+
+        <div class="auth-header">
+            <h1 class="auth-title">Edit Expense</h1>
+            <p class="auth-subtitle">Update the expense details</p>
+        </div>
+
+        <div class="auth-card">
+            {% if error %}
+            <div class="auth-error">{{ error }}</div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('edit_expense', id=expense.id) }}">
+                <div class="form-group">
+                    <label for="amount">Amount (₹)</label>
+                    <input type="number" id="amount" name="amount"
+                           class="form-input" step="0.01" min="0.01"
+                           value="{{ form.get('amount', expense.amount) if form else expense.amount }}"
+                           placeholder="0.00" required>
+                </div>
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" class="form-input" required>
+                        {% set current_cat = form.get('category', expense.category) if form else expense.category %}
+                        {% for cat in categories %}
+                        <option value="{{ cat }}" {% if current_cat == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="date">Date</label>
+                    <input type="date" id="date" name="date"
+                           class="form-input"
+                           value="{{ form.get('date', expense.date) if form else expense.date }}"
+                           required>
+                </div>
+                <div class="form-group">
+                    <label for="description">Description <span class="profile-field-label">(optional)</span></label>
+                    <input type="text" id="description" name="description"
+                           class="form-input" maxlength="200"
+                           value="{{ form.get('description', expense.description or '') if form else (expense.description or '') }}"
+                           placeholder="What was this for?">
+                </div>
+                <div class="profile-form-actions">
+                    <button type="submit" class="btn-submit">Save Changes</button>
+                    <a href="{{ url_for('profile') }}" class="btn-ghost">Cancel</a>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</section>
+{% endblock %}

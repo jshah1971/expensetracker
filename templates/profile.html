@@ -1,0 +1,202 @@
+{# templates/profile.html #}
+{% extends "base.html" %}
+
+{% block title %}Profile — Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="profile-section">
+    <div class="profile-container">
+
+        {# ── Avatar + identity ── #}
+        <div class="profile-hero">
+            <div class="profile-avatar">
+                {{ user.name[0].upper() }}
+            </div>
+            <div class="profile-identity">
+                <h1 class="profile-name">{{ user.name }}</h1>
+                <p class="profile-email">{{ user.email }}</p>
+                <p class="profile-since">Member since {{ user.member_since }}</p>
+            </div>
+        </div>
+
+        {# ── Date filter bar ── #}
+        <div class="profile-filter-bar">
+            {% if filter_error %}
+            <div class="auth-error">{{ filter_error }}</div>
+            {% endif %}
+            <div class="filter-presets">
+                <a href="{{ url_for('profile', date_from=presets.this_month.date_from, date_to=presets.this_month.date_to) }}"
+                   class="filter-preset-btn{% if active_preset == 'this_month' %} filter-preset-active{% endif %}">This Month</a>
+                <a href="{{ url_for('profile', date_from=presets.last_3_months.date_from, date_to=presets.last_3_months.date_to) }}"
+                   class="filter-preset-btn{% if active_preset == 'last_3_months' %} filter-preset-active{% endif %}">Last 3 Months</a>
+                <a href="{{ url_for('profile', date_from=presets.last_6_months.date_from, date_to=presets.last_6_months.date_to) }}"
+                   class="filter-preset-btn{% if active_preset == 'last_6_months' %} filter-preset-active{% endif %}">Last 6 Months</a>
+                <a href="{{ url_for('profile') }}"
+                   class="filter-preset-btn{% if active_preset == 'all_time' %} filter-preset-active{% endif %}">All Time</a>
+            </div>
+            <form class="filter-custom" method="GET" action="{{ url_for('profile') }}">
+                <input type="date" name="date_from" value="{{ date_from }}" class="form-input filter-date">
+                <span class="filter-sep">to</span>
+                <input type="date" name="date_to" value="{{ date_to }}" class="form-input filter-date">
+                <button type="submit" class="btn-ghost">Apply</button>
+            </form>
+        </div>
+
+        {# ── Stats row ── #}
+        <div class="profile-stats">
+            <div class="profile-stat-card">
+                <span class="profile-stat-value">{{ stats.transaction_count }}</span>
+                <span class="profile-stat-label">Expenses logged</span>
+            </div>
+            <div class="profile-stat-card">
+                <span class="profile-stat-value">₹{{ "%.2f"|format(stats.total_spent) }}</span>
+                <span class="profile-stat-label">Total spent</span>
+            </div>
+            <div class="profile-stat-card">
+                <span class="profile-stat-value">{{ stats.top_category or "—" }}</span>
+                <span class="profile-stat-label">Top category</span>
+            </div>
+        </div>
+
+        {# ── Account details ── #}
+        <div class="profile-card">
+            <div class="profile-card-header">
+                <h2 class="profile-card-title">Account details</h2>
+                <button class="btn-ghost profile-edit-toggle" id="editToggle">Edit</button>
+            </div>
+
+            {# Read-only view #}
+            <div id="profileView">
+                <div class="profile-field">
+                    <span class="profile-field-label">Full name</span>
+                    <span class="profile-field-value">{{ user.name }}</span>
+                </div>
+                <div class="profile-field">
+                    <span class="profile-field-label">Email address</span>
+                    <span class="profile-field-value">{{ user.email }}</span>
+                </div>
+            </div>
+
+            {# Edit form (hidden by default) #}
+            <form id="profileForm" class="profile-form hidden" method="POST" action="{{ url_for('profile') }}">
+                {% if form_error %}
+                <div class="auth-error">{{ form_error }}</div>
+                {% endif %}
+                <div class="form-group">
+                    <label for="name">Full name</label>
+                    <input type="text" id="name" name="name"
+                           class="form-input" value="{{ user.name }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" name="email"
+                           class="form-input" value="{{ user.email }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="current_password">Current password <span class="profile-field-label">(required to save)</span></label>
+                    <input type="password" id="current_password" name="current_password"
+                           class="form-input" placeholder="Enter your current password" required>
+                </div>
+                <div class="profile-form-actions">
+                    <button type="submit" class="btn-submit profile-btn-save">Save changes</button>
+                    <button type="button" class="btn-ghost" id="cancelEdit">Cancel</button>
+                </div>
+            </form>
+        </div>
+
+        {# ── Transaction history ── #}
+        <div class="profile-card">
+            <div class="profile-card-header">
+                <h2 class="profile-card-title">Recent transactions</h2>
+                <a href="{{ url_for('add_expense') }}" class="btn-ghost">Add Expense</a>
+            </div>
+            {% if transactions %}
+            <div class="profile-tx-list">
+                {% for tx in transactions %}
+                <div class="profile-tx-row">
+                    <div class="profile-tx-main">
+                        <span class="profile-tx-desc">{{ tx.description }}</span>
+                        <span class="profile-tx-meta">{{ tx.date }} · {{ tx.category }}</span>
+                    </div>
+                    <span class="profile-tx-amount">₹{{ "%.2f"|format(tx.amount) }}</span>
+                    <div class="profile-tx-actions">
+                        <a href="{{ url_for('edit_expense', id=tx.id) }}" class="btn-ghost btn-sm">Edit</a>
+                        <form method="POST" action="{{ url_for('delete_expense', id=tx.id) }}" style="display:inline"
+                              onsubmit="return confirm('Delete this expense?')">
+                            <button type="submit" class="btn-delete">Delete</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="profile-empty">No transactions yet.</p>
+            {% endif %}
+        </div>
+
+        {# ── Category breakdown ── #}
+        <div class="profile-card">
+            <div class="profile-card-header">
+                <h2 class="profile-card-title">Spending by category</h2>
+            </div>
+            {% if categories %}
+            <div class="profile-category-list">
+                {% for cat in categories %}
+                <div class="profile-category-row">
+                    <div class="profile-category-top">
+                        <span class="profile-category-name">{{ cat.name }}</span>
+                        <span class="profile-category-figures">₹{{ "%.2f"|format(cat.amount) }} · {{ cat.pct }}%</span>
+                    </div>
+                    <div class="profile-category-track">
+                        <div class="profile-category-fill" style="--fill-pct: {{ cat.pct }}"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="profile-empty">No spending data yet.</p>
+            {% endif %}
+        </div>
+
+        {# ── Danger zone ── #}
+        <div class="profile-card profile-danger-zone">
+            <div class="profile-card-header">
+                <div>
+                    <h2 class="profile-card-title profile-danger-title">Danger zone</h2>
+                    <p class="profile-danger-body">Permanently delete your account and all expense data. This cannot be undone.</p>
+                </div>
+            </div>
+            <form method="POST" action="{{ url_for('profile') }}" onsubmit="return confirm('Delete your account? This cannot be undone.');">
+                <input type="hidden" name="action" value="delete_account">
+                <button type="submit" class="btn-danger">Delete account</button>
+            </form>
+        </div>
+
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const editToggle = document.getElementById('editToggle');
+    const cancelEdit = document.getElementById('cancelEdit');
+    const profileView = document.getElementById('profileView');
+    const profileForm = document.getElementById('profileForm');
+
+    editToggle.addEventListener('click', () => {
+        profileView.classList.add('hidden');
+        profileForm.classList.remove('hidden');
+        editToggle.classList.add('hidden');
+    });
+
+    cancelEdit.addEventListener('click', () => {
+        profileView.classList.remove('hidden');
+        profileForm.classList.add('hidden');
+        editToggle.classList.remove('hidden');
+    });
+</script>
+{% endblock %}
